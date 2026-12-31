@@ -80,6 +80,7 @@ import {
   voteQuestion as voteQuestionCommand
 } from './phase5.js';
 import { getDashboard as getDashboardCommand, globalSearch as globalSearchCommand, updateProfileSettings as updateProfileSettingsCommand } from './phase7.js';
+import { updateTeamAward as updateTeamAwardCommand } from './awards.js';
 import {
   provisionTeamMember as provisionTeamMemberCommand,
   resetTeamMemberPassword as resetTeamMemberPasswordCommand,
@@ -955,6 +956,7 @@ export const listPolls = onCall(async (request) => listPollsCommand(request as C
 export const getDashboard = onCall(async (request) => getDashboardCommand(request as CallableRequest<Record<string, unknown>>));
 export const globalSearch = onCall(async (request) => globalSearchCommand(request as CallableRequest<Record<string, unknown>>));
 export const updateProfileSettings = onCall(async (request) => updateProfileSettingsCommand(request as CallableRequest<Record<string, unknown>>));
+export const updateTeamAward = onCall(async (request) => updateTeamAwardCommand(request as CallableRequest<Record<string, unknown>>));
 
 export function handleApiRequest(req: Request, res: Response): void {
   if (!applyCors(req, res)) {

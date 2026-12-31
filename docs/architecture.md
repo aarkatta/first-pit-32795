@@ -283,6 +283,27 @@ data and are left alone. A category or imported
 row may name any program's area id (`ALL_AREA_IDS`); an id from the other
 program is simply not counted on this team's dashboard.
 
+**Awards page (2026-12-22).** `/awards` (`AwardsPage`), in the navigation after
+Tracker for FTC teams only, records what the team has done toward each award: a
+short summary, and measures with a result, a target and a "target met" tick.
+- One document per team and award, `teamAwards/{teamId}_{awardId}`, created the
+  first time the award is saved. Until then the page shows the starter measures
+  in `src/lib/awards.ts`, which carry targets and never results.
+- Active members read; `updateTeamAward` (`functions/src/awards.ts`) is the only
+  write. Editors are the tracker's: coaches, team leaders and students. It
+  refuses a team that is not FTC, takes an `operationId` and an
+  `expectedVersion` (0 for an award not saved yet), and writes an audit event.
+- If a teammate saves an award while someone else is editing it, the form offers
+  **Bring in changes** (`rebaseAward`): fields the editor changed keep their
+  text, the rest take the newer save.
+- Nine awards in three groups, from the team's own award summary: MCI, TA, and
+  Documentation & All-Around (Think, Inspire). It has Motivate and Inspire,
+  which the dashboard's seven task areas do not; those areas are unchanged.
+- "Targets met" is counted from the ticks. There is no typed-in readiness score.
+- `scripts/seed-team-awards.mjs --project <id> --team "<name>" --file <results.json> --apply`
+  loads a team's existing results. It skips any award already saved. Results
+  files hold one team's data, so keep them out of the repository.
+
 **FTC is internal this season.**
 - `createTeam` always writes `program: 'fll'` and takes no program input.
 - The `teams` update rule's key allowlist keeps the browser from writing the

@@ -1,0 +1,38 @@
+/* Awards page (FTC teams). Reuses the dashboard's cards and meters. */
+
+.awards-total { margin-bottom: 26px; }
+.award-group { margin-bottom: 28px; }
+.award-group > h2 { margin: 0 0 12px; color: var(--ink); font-size: 16px; font-weight: 700; }
+.award-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); align-items: start; gap: 16px; }
+
+.award-card__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.award-card__head h3 { margin: 0; color: var(--ink); font-size: 16px; font-weight: 700; }
+.award-card__head span { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.award-card__summary { margin: 0; color: var(--ink); font-size: 13px; line-height: 1.5; }
+.award-card__edit { align-self: flex-start; font-size: 13px; }
+
+.award-metrics { display: grid; margin: 0; padding: 0; list-style: none; }
+.award-metrics li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: start; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.award-metrics svg { margin-top: 1px; color: var(--muted); }
+.award-metrics .is-met svg { color: #1f6b43; }
+.award-metrics__label { overflow-wrap: anywhere; }
+.award-metrics__result { max-width: 150px; text-align: right; overflow-wrap: anywhere; }
+.award-metrics__result strong,
+.award-metrics__result small { display: block; }
+.award-metrics__result small { margin-top: 2px; color: var(--muted); font-size: 11px; }
+
+.award-form { display: grid; gap: 14px; }
+.award-form__field { display: grid; gap: 6px; min-width: 0; color: var(--muted); font-size: 12px; font-weight: 700; }
+.award-form__field input,
+.award-form__field textarea { width: 100%; min-width: 0; }
+.award-form__metric { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 10px; min-width: 0; margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
+.award-form__metric legend { padding: 0 6px; color: var(--muted); font-size: 11px; font-weight: 700; }
+.award-form__field--wide { grid-column: 1 / -1; }
+.award-form__check { display: flex; align-items: center; gap: 8px; color: var(--ink); font-size: 13px; }
+.award-form__check input { flex: none; width: 18px; height: 18px; min-height: 0; margin: 0; }
+.award-form__metric .text-button { justify-self: end; }
+.award-form .text-button { font-size: 13px; }
+.award-form__add { justify-self: start; }
+.award-form__actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.award-form__notice { display: grid; justify-items: start; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
+.award-form__notice p { margin: 0; color: var(--ink); font-size: 13px; line-height: 1.5; }

@@ -37,6 +37,8 @@ const navItems = [
  * its own and every callable behind it re-checks the role.
  */
 const adminNavItem = { to: '/admin', label: 'Administration', mobile: false, nativeMobile: false };
+/** After Tracker, for FTC teams only. */
+const awardsNavItem = { to: '/awards', label: 'Awards', mobile: false, nativeMobile: false };
 
 /**
  * Routes that carry a page title but no navigation entry. Without them every
@@ -53,6 +55,7 @@ const routeLabels: { to: string; label: string }[] = [
   // Reached from the top-bar bell rather than the navigation.
   { to: '/notifications', label: 'Notifications' },
   { to: '/files', label: 'Team files' },
+  { to: '/awards', label: 'Awards' },
   { to: '/admin', label: 'Administration' },
   { to: '/profile', label: 'Profile & settings' },
   { to: '/settings', label: 'Profile & settings' },
@@ -91,9 +94,12 @@ export function AppShell({ children, online, appName, appTagline }: AppShellProp
   const activeTeam = teams.find((team) => team.teamId === activeTeamId);
   const activeTeamName = activeTeam?.team?.name ?? 'Unnamed team';
   const isAdmin = isCoachOrLeader(activeTeam);
-  const visibleNavItems = isAdmin
-    ? navItems.flatMap((item) => (item.to === '/team' ? [item, adminNavItem] : [item]))
-    : navItems;
+  const program = authStatus === 'authenticated' ? teamProgram(activeTeam?.team) : 'fll';
+  const visibleNavItems = navItems.flatMap((item) => {
+    if (item.to === '/team' && isAdmin) return [item, adminNavItem];
+    if (item.to === '/coordination' && program === 'ftc') return [item, awardsNavItem];
+    return [item];
+  });
   const inBottomBar = (item: (typeof navItems)[number]) => (isNativeShell() ? item.nativeMobile : item.mobile);
   const mobileItems = visibleNavItems.filter(inBottomBar);
   const secondaryItems = visibleNavItems.filter((item) => !inBottomBar(item));
@@ -104,7 +110,6 @@ export function AppShell({ children, online, appName, appTagline }: AppShellProp
   }, [appName, currentPageLabel]);
 
   // An FTC team's workspace is Google blue; signed out, or on an FLL team, the default look.
-  const program = authStatus === 'authenticated' ? teamProgram(activeTeam?.team) : 'fll';
   useEffect(() => {
     applyProgramTheme(program);
   }, [program]);

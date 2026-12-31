@@ -12,6 +12,7 @@ import { NativeDeepLinks } from '@/components/NativeDeepLinks';
 
 const AuthActionPage = lazy(() => import('@/pages/AuthActionPage').then((module) => ({ default: module.AuthActionPage })));
 const AuthPage = lazy(() => import('@/pages/AuthPage').then((module) => ({ default: module.AuthPage })));
+const AwardsPage = lazy(() => import('@/pages/AwardsPage').then((module) => ({ default: module.AwardsPage })));
 const CoordinationPage = lazy(() => import('@/pages/CoordinationPage').then((module) => ({ default: module.CoordinationPage })));
 const CreateTeamPage = lazy(() => import('@/pages/CreateTeamPage').then((module) => ({ default: module.CreateTeamPage })));
 const JoinTeamPage = lazy(() => import('@/pages/JoinTeamPage').then((module) => ({ default: module.JoinTeamPage })));
@@ -77,6 +78,8 @@ export function AppRoutes({ clientEnv }: AppRoutesProps = {}) {
             <Route path="/import" element={<ProtectedRoute><ImportTasksPage /></ProtectedRoute>} />
             <Route path="/calendar" element={<ProtectedRoute><CalendarPage /></ProtectedRoute>} />
             <Route path="/milestones" element={<ProtectedRoute><MilestonesPage /></ProtectedRoute>} />
+            {/* FTC teams only; the page explains itself to anyone else. */}
+            <Route path="/awards" element={<ProtectedRoute><AwardsPage /></ProtectedRoute>} />
             <Route path="/files" element={<ProtectedRoute><TeamFilesPage /></ProtectedRoute>} />
             <Route path="/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
             <Route path="/knowledge" element={<ProtectedRoute><KnowledgePage /></ProtectedRoute>} />

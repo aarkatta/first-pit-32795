@@ -213,7 +213,7 @@ export function HomePage() {
         </article>
 
         <article className="dash-card dash-card--areas" aria-labelledby="dash-areas-title">
-          <h2 id="dash-areas-title">Progress by area</h2>
+          <div className="dash-card__heading"><h2 id="dash-areas-title">Progress by area</h2>{isFtc ? <Link to="/awards">View awards →</Link> : null}</div>
           {areaSections.groups.length ? (
             <div className="area-board">
               <ul className="area-list area-list--standalone">

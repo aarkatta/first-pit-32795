@@ -22,6 +22,8 @@ try {
     await setDoc(doc(db, 'projectTemplates/template-1'), { id: 'template-1', teamId, name: 'Our board', columns: [{ id: 'todo', name: 'To Do' }], completedColumnId: 'todo', cards: [] });
     await setDoc(doc(db, 'projectTemplates/template-other'), { id: 'template-other', teamId: 'team-other', name: 'Someone else', columns: [], completedColumnId: 'todo', cards: [] });
     await setDoc(doc(db, 'goals/goal-1'), { id: 'goal-1', teamId, title: 'Season goal' });
+    await setDoc(doc(db, `teamAwards/${teamId}_reach`), { id: `${teamId}_reach`, teamId, awardId: 'reach', summary: '', metrics: [], version: 1 });
+    await setDoc(doc(db, 'teamAwards/team-other_reach'), { id: 'team-other_reach', teamId: 'team-other', awardId: 'reach', summary: '', metrics: [], version: 1 });
     await setDoc(doc(db, 'taskHistory/history-1'), { id: 'history-1', teamId, taskId: 'task-1', action: 'created' });
     await setDoc(doc(db, 'notifications/notification-student'), { id: 'notification-student', teamId, recipientUserId: 'student-1', title: 'Assigned' });
     await setDoc(doc(db, 'notifications/notification-coach'), { id: 'notification-coach', teamId, recipientUserId: 'coach-1', title: 'Assigned' });
@@ -43,7 +45,14 @@ try {
     await assertFails(getDoc(doc(db, 'projectTemplates/template-other')));
     await assertSucceeds(getDoc(doc(db, 'goals/goal-1')));
     await assertSucceeds(getDoc(doc(db, 'fileMetadata/file-1')));
+    // Every active member reads their own team's awards; nobody writes them directly.
+    await assertSucceeds(getDocs(query(collection(db, 'teamAwards'), where('teamId', '==', teamId))));
+    await assertFails(getDocs(query(collection(db, 'teamAwards'), where('teamId', '==', 'team-other'))));
+    await assertFails(getDoc(doc(db, 'teamAwards/team-other_reach')));
+    await assertFails(setDoc(doc(db, `teamAwards/${teamId}_reach`), { teamId, awardId: 'reach', summary: 'forged' }));
+    await assertFails(setDoc(doc(db, `teamAwards/${teamId}_think`), { teamId, awardId: 'think', summary: 'forged' }));
   }
+  await assertFails(getDocs(query(collection(suspended, 'teamAwards'), where('teamId', '==', teamId))));
   await assertFails(getDoc(doc(suspended, 'tasks/task-1')));
   await assertFails(getDoc(doc(student, 'notifications/notification-coach')));
   await assertSucceeds(getDoc(doc(student, 'notifications/notification-student')));
