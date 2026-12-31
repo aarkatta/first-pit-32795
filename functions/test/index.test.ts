@@ -29,7 +29,7 @@ const EXPECTED_CALLABLES = [
   'toggleSavedQuestion', 'toggleVideoFavorite', 'transferTeamLeadership', 'updateGoal', 'updateMembershipStatus', 'updateTeamDetails',
   'updateModerationCase', 'updatePrivacySettings', 'updateProfileSettings', 'updateProject', 'updateProjectCategories',
   'updateProjectColumn',
-  'updateTask', 'updateTeamPolicy', 'updateVideoPublication', 'votePoll', 'voteQuestion',
+  'updateTask', 'updateTeamAward', 'updateTeamPolicy', 'updateVideoPublication', 'votePoll', 'voteQuestion',
 ] as const;
 
 /**

@@ -230,7 +230,8 @@ because nobody proved the mailbox. See *Coach-provisioned member accounts* in
 - `src/lib/domain.ts` holds shared domain types/role unions. Note `TeamRole` on the
   client includes `teamLeader`; `functions/src/phase2.ts` `TEAM_ROLES` is the
   *assignable* set and excludes it.
-- Navigation (`AppShell.tsx`): sidebar Home, Tracker, Scorer, Knowledge base,
+- Navigation (`AppShell.tsx`): sidebar Home, Tracker, Awards (FTC teams only,
+  `/awards`, see *Team program* in `docs/architecture.md`), Scorer, Knowledge base,
   Manage team, Administration (coaches/team leaders only) (Team files has no
   entry; it is reached from task cards). **View profile** and **Sign out** live
   in the account menu — the sidebar's footer profile card is a `<details>`

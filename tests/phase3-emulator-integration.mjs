@@ -462,6 +462,21 @@ if (ftcCategories.join(',') !== 'think,control,design,innovate,connect,sustain,r
 const ftcCatalogue = await call('listProjectTemplates', coach.idToken, { teamId: ftcTeam.teamId });
 if (ftcCatalogue.builtIn?.length !== 0) throw new Error('An FTC team was offered the FLL board presets.');
 
+// Awards: an FTC team's editors record results; everyone else is refused.
+const awardEdit = { teamId: ftcTeam.teamId, awardId: 'reach', operationId: `award-${suffix}`, expectedVersion: 0, summary: 'Mentored two rookie teams.', metrics: [{ id: 'teams_mentored', label: 'Teams mentored', current: '2', target: '2', achieved: true }] };
+const savedAward = await call('updateTeamAward', coach.idToken, awardEdit);
+const replayedAward = await call('updateTeamAward', coach.idToken, awardEdit);
+if (savedAward.version !== 1 || replayedAward.version !== 1) throw new Error('Saving an award was not idempotent.');
+await callFails('updateTeamAward', coach.idToken, { ...awardEdit, operationId: `award-stale-${suffix}` }, 'ABORTED');
+const awardDoc = await readDocument(`teamAwards/${ftcTeam.teamId}_reach`, coach.idToken);
+if (awardDoc.fields.metrics?.arrayValue?.values?.[0]?.mapValue?.fields?.current?.stringValue !== '2') throw new Error('The award result was not stored.');
+const ftcParentInvite = await call('createInvitation', coach.idToken, { teamId: ftcTeam.teamId, email: parent.email, role: 'parent' });
+await call('acceptInvitation', parent.idToken, { invitationId: ftcParentInvite.invitationId });
+await readDocument(`teamAwards/${ftcTeam.teamId}_reach`, parent.idToken);
+await callFails('updateTeamAward', parent.idToken, { ...awardEdit, operationId: `award-parent-${suffix}`, expectedVersion: 1 }, 'PERMISSION_DENIED');
+await callFails('updateTeamAward', outsider.idToken, { ...awardEdit, operationId: `award-outsider-${suffix}`, expectedVersion: 1 }, 'PERMISSION_DENIED');
+await callFails('updateTeamAward', coach.idToken, { ...awardEdit, teamId: migrationTeam.teamId, operationId: `award-fll-${suffix}` }, 'FAILED_PRECONDITION');
+
 if (process.env.STORAGE_EMULATOR_HOST) {
   const { deleteApp, initializeApp } = await import('firebase/app');
   const { connectAuthEmulator, getAuth, signInWithEmailAndPassword } = await import('firebase/auth');

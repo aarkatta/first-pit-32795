@@ -66,6 +66,22 @@ describe('AppShell route and canonical profile metadata', () => {
     expect(mocks.unsubscribe).toHaveBeenCalledOnce();
   });
 
+  it('lists Awards after Tracker for an FTC team only', () => {
+    const shell = <MemoryRouter initialEntries={['/awards']}><AppShell online appName="First Pit" appTagline="Team hub"><p>Content</p></AppShell></MemoryRouter>;
+    const { unmount } = render(shell);
+    expect(screen.queryByRole('link', { name: 'Awards' })).not.toBeInTheDocument();
+    unmount();
+    mocks.useTeamContext.mockReturnValue({
+      teams: [{ teamId: 'team-1', role: 'student', status: 'active', team: { name: 'Titans', program: 'ftc' } }],
+      activeTeamId: 'team-1',
+      setActiveTeamId
+    });
+    render(shell);
+    const links = within(screen.getByRole('navigation', { name: 'Primary' })).getAllByRole('link').map((link) => link.textContent);
+    expect(links.slice(0, 3)).toEqual(['Home', 'Tracker', 'Awards']);
+    expect(document.title).toBe('Awards | First Pit');
+  });
+
   it('switches teams, hides admin for students, and signs out once', async () => {
     render(<MemoryRouter initialEntries={['/knowledge']}><AppShell online appName="First Pit" appTagline="Team hub"><p>Knowledge content</p></AppShell></MemoryRouter>);
     // Administration is a coach-only tab inside Manage team, not a sidebar entry.

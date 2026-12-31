@@ -189,6 +189,12 @@ service cloud.firestore {
       allow create, update, delete: if false;
     }
 
+    // Written only by the updateTeamAward callable.
+    match /teamAwards/{awardRecordId} {
+      allow get, list: if isPlatformAdmin() || (signedIn() && hasTeamFields(resource.data) && isActiveMember(resource.data.teamId));
+      allow create, update, delete: if false;
+    }
+
     match /notifications/{notificationId} {
       allow get, list: if signedIn() && resource.data.recipientUserId == request.auth.uid && resource.data.teamId is string && isActiveMember(resource.data.teamId);
       // Read receipts go through the markNotificationRead callable, so the
