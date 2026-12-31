@@ -205,13 +205,12 @@ export function rebaseAward(base: AwardDraft, draft: AwardDraft, latest: AwardDr
     const mine = find(draft.metrics, theirs.id);
     // Missing from the draft: removed by the editor, or new from the teammate.
     if (!mine) return was ? [] : [theirs];
-    const current = pick(was?.current, mine.current, theirs.current);
     return [{
       id: theirs.id,
       label: pick(was?.label, mine.label, theirs.label),
-      current,
+      current: pick(was?.current, mine.current, theirs.current),
       target: pick(was?.target, mine.target, theirs.target),
-      achieved: current.trim() ? pick(was?.achieved, mine.achieved, theirs.achieved) : false
+      achieved: pick(was?.achieved, mine.achieved, theirs.achieved)
     }];
   });
   // Added by the editor, or removed by the teammate after the editor changed it.

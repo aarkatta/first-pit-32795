@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { Check, Circle } from 'lucide-react';
 import { StatePanel } from '@/components/StatePanel';
 import { useAuth } from '@/lib/auth-context';
@@ -40,25 +40,29 @@ function AwardMeter({ label, met, total }: { label: string; met: number; total: 
   );
 }
 
+/** Ticked as met with nothing in Result: shown beside the box, and blocks saving. */
+function needsResult(metric: AwardMetric) {
+  return metric.achieved && !metric.current.trim();
+}
+
 /**
  * Edits one award. `base` is the save the form started from, not the live one,
  * so a teammate's save in the meantime is a conflict rather than lost. The
  * editor then brings those changes in and keeps their own.
+ *
+ * `tickedId` is a measure whose circle was clicked before it had a result: it
+ * opens ticked, with the cursor where the result goes.
  */
-function AwardForm({ award, teamId, online, onClose }: { award: TeamAward; teamId: string; online: boolean; onClose: () => void }) {
+function AwardForm({ award, tickedId, teamId, online, onClose }: { award: TeamAward; tickedId: string | null; teamId: string; online: boolean; onClose: () => void }) {
   const [base, setBase] = useState(award);
   const [summary, setSummary] = useState(award.summary);
-  const [metrics, setMetrics] = useState<AwardMetric[]>(award.metrics);
+  const [metrics, setMetrics] = useState<AwardMetric[]>(() => award.metrics.map((metric) => (metric.id === tickedId ? { ...metric, achieved: true } : metric)));
   const [busy, setBusy] = useState(false);
   const [requestState, setRequestState] = useState<RequestState | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
 
   function change(id: string, patch: Partial<AwardMetric>) {
-    setMetrics((current) => current.map((metric) => {
-      if (metric.id !== id) return metric;
-      const next = { ...metric, ...patch };
-      // A target cannot be met by a blank result.
-      return next.current.trim() ? next : { ...next, achieved: false };
-    }));
+    setMetrics((current) => current.map((metric) => (metric.id === id ? { ...metric, ...patch } : metric)));
   }
 
   // Not while saving: our own save can reach the page before the call returns.
@@ -75,6 +79,11 @@ function AwardForm({ award, teamId, online, onClose }: { award: TeamAward; teamI
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy || !online || hasNewerSave) return;
+    // The server refuses these too; the message beside the box says why.
+    if (metrics.some(needsResult)) {
+      formRef.current?.querySelector<HTMLInputElement>('input[aria-invalid="true"]')?.focus();
+      return;
+    }
     setBusy(true);
     setRequestState(null);
     try {
@@ -87,10 +96,10 @@ function AwardForm({ award, teamId, online, onClose }: { award: TeamAward; teamI
   }
 
   return (
-    <form className="award-form" aria-label={`Edit ${award.name}`} onSubmit={(event) => void submit(event)}>
+    <form ref={formRef} className="award-form" aria-label={`Edit ${award.name}`} onSubmit={(event) => void submit(event)}>
       {requestState && !hasNewerSave ? <StatePanel {...requestState} actionLabel="Dismiss" onAction={() => setRequestState(null)} autoFocus /> : null}
       <label className="award-form__field">What we did
-        <textarea value={summary} onChange={(event) => setSummary(event.target.value)} rows={3} maxLength={600} autoFocus />
+        <textarea value={summary} onChange={(event) => setSummary(event.target.value)} rows={3} maxLength={600} autoFocus={!tickedId} />
       </label>
       {metrics.map((metric, index) => (
         <fieldset key={metric.id} className="award-form__metric">
@@ -99,15 +108,18 @@ function AwardForm({ award, teamId, online, onClose }: { award: TeamAward; teamI
             <input value={metric.label} onChange={(event) => change(metric.id, { label: event.target.value })} maxLength={120} required />
           </label>
           <label className="award-form__field">Result
-            <input value={metric.current} onChange={(event) => change(metric.id, { current: event.target.value })} maxLength={80} />
+            <input value={metric.current} onChange={(event) => change(metric.id, { current: event.target.value })} maxLength={80} autoFocus={metric.id === tickedId} aria-invalid={needsResult(metric)} aria-describedby={needsResult(metric) ? `needs-result-${metric.id}` : undefined} />
           </label>
           <label className="award-form__field">Target
             <input value={metric.target} onChange={(event) => change(metric.id, { target: event.target.value })} maxLength={80} />
           </label>
-          <label className="award-form__check">
-            <input type="checkbox" checked={metric.achieved} disabled={!metric.current.trim()} onChange={(event) => change(metric.id, { achieved: event.target.checked })} />
-            Target met
-          </label>
+          <div>
+            <label className="award-form__check">
+              <input type="checkbox" checked={metric.achieved} onChange={(event) => change(metric.id, { achieved: event.target.checked })} />
+              Target met
+            </label>
+            {needsResult(metric) ? <p id={`needs-result-${metric.id}`} className="award-form__error" role="alert">The result is empty. Fill in the result first.</p> : null}
+          </div>
           <button className="text-button" type="button" aria-label={`Remove ${metric.label || `measure ${index + 1}`}`} onClick={() => setMetrics((current) => current.filter((entry) => entry.id !== metric.id))}>Remove</button>
         </fieldset>
       ))}
@@ -129,8 +141,34 @@ function AwardForm({ award, teamId, online, onClose }: { award: TeamAward; teamI
 }
 
 function AwardCard({ award, teamId, canEdit, online }: { award: TeamAward; teamId: string; canEdit: boolean; online: boolean }) {
-  const [editing, setEditing] = useState(false);
+  // `tickedId` is set when a circle with no result opened the form.
+  const [editing, setEditing] = useState<{ tickedId: string | null } | null>(null);
+  const [calling, setCalling] = useState(false);
+  const [savedVersion, setSavedVersion] = useState(0);
+  const [requestState, setRequestState] = useState<RequestState | null>(null);
   const { met, total } = targetsMet([award]);
+  // Until our own save reaches the page, another click would send a stale version.
+  const saving = calling || award.version < savedVersion;
+
+  async function toggleMet(metric: AwardMetric) {
+    if (!online || saving) return;
+    setRequestState(null);
+    if (!metric.achieved && !metric.current.trim()) {
+      setEditing({ tickedId: metric.id });
+      return;
+    }
+    setCalling(true);
+    try {
+      const metrics = award.metrics.map((entry) => (entry.id === metric.id ? { ...entry, achieved: !metric.achieved } : entry));
+      const saved = await updateTeamAward({ teamId, awardId: award.id, operationId: createOperationId(), expectedVersion: award.version, summary: award.summary, metrics });
+      setSavedVersion(saved.version);
+    } catch (error) {
+      setRequestState(getRequestState(error, online));
+    } finally {
+      setCalling(false);
+    }
+  }
+
   return (
     <article className="dash-card award-card" aria-labelledby={`award-${award.id}`}>
       <div className="award-card__head">
@@ -138,14 +176,19 @@ function AwardCard({ award, teamId, canEdit, online }: { award: TeamAward; teamI
         <span>{met} of {total} targets met</span>
       </div>
       <AwardMeter label={`${award.name} targets met`} met={met} total={total} />
-      {editing ? <AwardForm award={award} teamId={teamId} online={online} onClose={() => setEditing(false)} /> : (
+      {editing ? <AwardForm award={award} tickedId={editing.tickedId} teamId={teamId} online={online} onClose={() => setEditing(null)} /> : (
         <>
+          {requestState ? <StatePanel {...requestState} actionLabel="Dismiss" onAction={() => setRequestState(null)} autoFocus /> : null}
           {award.summary ? <p className="award-card__summary">{award.summary}</p> : null}
           {award.metrics.length ? (
             <ul className="award-metrics">
               {award.metrics.map((metric) => (
                 <li key={metric.id} className={metric.achieved ? 'is-met' : undefined}>
-                  {metric.achieved ? <Check size={16} role="img" aria-label="Target met" /> : <Circle size={16} role="img" aria-label="Target not met yet" />}
+                  {canEdit ? (
+                    <button className="award-metrics__toggle" type="button" aria-pressed={metric.achieved} aria-label={`${metric.label}: target met`} title={metric.achieved ? 'Mark as not met' : 'Mark as met'} disabled={!online || saving} onClick={() => void toggleMet(metric)}>
+                      {metric.achieved ? <Check size={16} aria-hidden="true" /> : <Circle size={16} aria-hidden="true" />}
+                    </button>
+                  ) : metric.achieved ? <Check size={16} role="img" aria-label="Target met" /> : <Circle size={16} role="img" aria-label="Target not met yet" />}
                   <span className="award-metrics__label">{metric.label}</span>
                   <span className="award-metrics__result">
                     <strong>{metric.current || 'No result yet'}</strong>
@@ -155,7 +198,7 @@ function AwardCard({ award, teamId, canEdit, online }: { award: TeamAward; teamI
               ))}
             </ul>
           ) : <p className="dash-empty">No measures yet.</p>}
-          {canEdit ? <button className="text-button award-card__edit" type="button" aria-label={`Edit ${award.name}`} disabled={!online} onClick={() => setEditing(true)}>Edit</button> : null}
+          {canEdit ? <button className="text-button award-card__edit" type="button" aria-label={`Edit ${award.name}`} disabled={!online || saving} onClick={() => { setRequestState(null); setEditing({ tickedId: null }); }}>Edit</button> : null}
         </>
       )}
     </article>

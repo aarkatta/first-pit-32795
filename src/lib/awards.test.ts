@@ -57,13 +57,6 @@ describe('awards', () => {
     ]);
   });
 
-  it('does not keep a target met when the merged result is blank', () => {
-    const met = { id: 'a', label: 'A', current: '1', target: '1', achieved: true };
-    const blank = { ...met, current: '', achieved: false };
-    expect(rebaseAward({ summary: '', metrics: [met] }, { summary: '', metrics: [blank] }, { summary: '', metrics: [{ ...met, label: 'B' }] }).metrics)
-      .toEqual([{ ...blank, label: 'B' }]);
-  });
-
   it('subscribes to one team and writes through the callable', () => {
     const onNext = vi.fn();
     mocks.onSnapshot.mockImplementation((_query, next) => { next({ docs: [{ data: () => reach }] }); return () => undefined; });
