@@ -299,6 +299,8 @@ short summary, and measures with a result, a target and a "target met" tick.
 - Nine awards in three groups, from the team's own award summary: MCI, TA, and
   Documentation & All-Around (Think, Inspire). It has Motivate and Inspire,
   which the dashboard's seven task areas do not; those areas are unchanged.
+- An editor can click a measure's circle to mark its target met or not met. One
+  with no result opens the form instead, because a met target needs a result.
 - "Targets met" is counted from the ticks. There is no typed-in readiness score.
 - `scripts/seed-team-awards.mjs --project <id> --team "<name>" --file <results.json> --apply`
   loads a team's existing results. It skips any award already saved. Results

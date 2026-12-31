@@ -15,6 +15,12 @@
 .award-metrics li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: start; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 13px; }
 .award-metrics svg { margin-top: 1px; color: var(--muted); }
 .award-metrics .is-met svg { color: #1f6b43; }
+/* The negative margin gives the 16px icon a 32px target without moving it. */
+.award-metrics__toggle { display: grid; place-items: center; width: 32px; height: 32px; min-height: 0; margin: -8px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
+.award-metrics__toggle:hover:not(:disabled) { background: var(--line); }
+.award-metrics__toggle:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+.award-metrics__toggle:disabled { cursor: default; opacity: 0.5; }
+.award-metrics__toggle svg { margin-top: 0; }
 .award-metrics__label { overflow-wrap: anywhere; }
 .award-metrics__result { max-width: 150px; text-align: right; overflow-wrap: anywhere; }
 .award-metrics__result strong,
@@ -30,6 +36,7 @@
 .award-form__field--wide { grid-column: 1 / -1; }
 .award-form__check { display: flex; align-items: center; gap: 8px; color: var(--ink); font-size: 13px; }
 .award-form__check input { flex: none; width: 18px; height: 18px; min-height: 0; margin: 0; }
+.award-form__error { margin: 6px 0 0; color: var(--danger); font-size: 12px; line-height: 1.4; }
 .award-form__metric .text-button { justify-self: end; }
 .award-form .text-button { font-size: 13px; }
 .award-form__add { justify-self: start; }
